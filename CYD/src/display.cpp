@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <math.h>
 #include <string.h>
+#include <stdio.h>
 
 static TFT_eSPI tft;
 
@@ -76,6 +77,20 @@ static void drawCloud(int cx, int cy, int size, uint16_t color) {
     tft.fillRect(cx - r * 2, cy, r * 4, r, color);
 }
 
+// Weekday abbreviation (Portuguese, unaccented) from a "YYYY-MM-DD" date --
+// Zeller's congruence, `+5*J` in place of the usual `-2*J` so every term
+// stays non-negative (avoids the sign trap in C's `%` on negative operands).
+static const char* weekdayAbbrev(const char* dateStr) {
+    int y, m, d;
+    if (sscanf(dateStr, "%d-%d-%d", &y, &m, &d) != 3) return "";
+    if (m < 3) { m += 12; y -= 1; }
+    int K = y % 100;
+    int J = y / 100;
+    int h = (d + (13 * (m + 1)) / 5 + K + K / 4 + J / 4 + 5 * J) % 7;
+    static const char* names[7] = {"SAB", "DOM", "SEG", "TER", "QUA", "QUI", "SEX"};
+    return names[h];
+}
+
 static void drawIcon(int cx, int cy, int size, const char* level) {
     uint16_t color = levelColor(level);
     if (!strcmp(level, "good")) {
@@ -108,6 +123,21 @@ void displayReading(const BatteryReading& r, float capacityAh,
     tft.setTextDatum(TR_DATUM);
     tft.drawString(timeStr, 232, 8, 1);
 
+    // Status pill: a one-word summary of currentA's sign next to the "SOLAR"
+    // label. Kept short on purpose -- the full "vazio em Xh Ym" / "cheio em
+    // Xh Ym" estimate below is too wide to fit a pill without colliding with
+    // the clock.
+    const char* pillWord = (r.currentA > 0.1f) ? "CARGA"
+                          : (r.currentA < -0.1f) ? "DESCARGA"
+                          : "OCIOSO";
+    int solarW = tft.textWidth("SOLAR", 1);
+    int pillX = 8 + solarW + 8;
+    int pillW = tft.textWidth(pillWord, 1) + 10;
+    tft.fillRoundRect(pillX, 5, pillW, 12, 3, COL_DIVIDER);
+    tft.setTextColor(TFT_WHITE, COL_DIVIDER);
+    tft.setTextDatum(TL_DATUM);
+    tft.drawString(pillWord, pillX + 5, 7, 1);
+
     char numBuf[8];
     snprintf(numBuf, sizeof(numBuf), "%.0f", r.socPct);
     tft.setTextColor(socColor(r.socPct), TFT_BLACK);
@@ -131,11 +161,18 @@ void displayReading(const BatteryReading& r, float capacityAh,
     }
     tft.setTextColor(TFT_WHITE, TFT_BLACK);
     tft.setTextDatum(TL_DATUM);
-    tft.drawString(estBuf, 8, 118, 2);
+    tft.drawString(estBuf, 8, 98, 2);
 
     char voltNum[8], ampNum[8];
     snprintf(voltNum, sizeof(voltNum), "%.1f", r.voltageV);
     snprintf(ampNum, sizeof(ampNum), "%+.1f", r.currentA);
+
+    int ampX = 8 + tft.textWidth(voltNum, 4) + tft.textWidth("V", 2) + 14;
+    tft.setTextColor(COL_LABEL, TFT_BLACK);
+    tft.setTextDatum(TL_DATUM);
+    tft.drawString("BARRAMENTO", 8, 128, 1);
+    tft.drawString("CORRENTE", ampX, 128, 1);
+
     int x = 8;
     tft.setTextDatum(TL_DATUM);
     tft.setTextColor(TFT_WHITE, TFT_BLACK);
@@ -153,7 +190,7 @@ void displayReading(const BatteryReading& r, float capacityAh,
     // ── Top-right: forecast (240,0)-(319,167), ~80px ──
     tft.setTextColor(COL_LABEL, TFT_BLACK);
     tft.setTextDatum(TL_DATUM);
-    tft.drawString("PREV.", 248, 8, 1);
+    tft.drawString("PREVISAO kWh", 248, 8, 1);
 
     const int colCx = 280;
     if (outlook.count > 0) {
@@ -166,7 +203,7 @@ void displayReading(const BatteryReading& r, float capacityAh,
         tft.setTextDatum(TC_DATUM);
         tft.drawString(kwhBuf, colCx, 46, 4);
         tft.setTextColor(COL_LABEL, TFT_BLACK);
-        tft.drawString("kWh AMANHA", colCx, 74, 1);
+        tft.drawString("AMANHA", colCx, 74, 1);
 
         const int mx[2] = {259, 301};
         for (uint8_t i = 1; i <= 2 && i < outlook.count; i++) {
@@ -177,13 +214,15 @@ void displayReading(const BatteryReading& r, float capacityAh,
             tft.setTextColor(levelColor(d.level), TFT_BLACK);
             tft.setTextDatum(TC_DATUM);
             tft.drawString(dBuf, mx[i - 1], 112, 2);
+            tft.setTextColor(COL_LABEL, TFT_BLACK);
+            tft.drawString(weekdayAbbrev(d.date), mx[i - 1], 130, 1);
         }
 
-        char freshBuf[20];
-        snprintf(freshBuf, sizeof(freshBuf), "prev. ha %uh", (unsigned)(outlook.cacheAgeSec / 3600));
+        char freshBuf[24];
+        snprintf(freshBuf, sizeof(freshBuf), "ATUALIZ HA %uh", (unsigned)(outlook.cacheAgeSec / 3600));
         tft.setTextColor(COL_LABEL, TFT_BLACK);
-        tft.setTextDatum(BL_DATUM);
-        tft.drawString(freshBuf, 248, 159, 1);
+        tft.setTextDatum(TR_DATUM);
+        tft.drawString(freshBuf, 312, 152, 1);
     } else if (outlook.degraded) {
         // `degraded` is the authoritative signal (no cached date is still
         // in the future) -- gray "?" instead of an icon. `cacheAgeSec`
@@ -207,35 +246,49 @@ void displayReading(const BatteryReading& r, float capacityAh,
     tft.setTextDatum(TL_DATUM);
     tft.drawString("SoC 24h", 8, 172, 1);
 
-    const int16_t GX = 8, GY = 188, GW = 304, GH = 44;
-    if (histCount >= 2) {
-        uint8_t vmax = 0, vmin = 100;
-        for (uint16_t i = 0; i < histCount; i++) {
-            uint16_t idx = (uint16_t)((histHead - histCount + i + histSize) % histSize);
-            uint8_t v = hist[idx];
-            if (v > vmax) vmax = v;
-            if (v < vmin) vmin = v;
-        }
-        char scaleBuf[16];
-        snprintf(scaleBuf, sizeof(scaleBuf), "%u / %u%%", vmax, vmin);
-        tft.setTextDatum(TR_DATUM);
-        tft.drawString(scaleBuf, 312, 172, 1);
+    // Fixed vertical axis, 0-100%: a floating scale (the previous vmax/vmin
+    // of the window) made a shallow dip and a real emergency-level drop
+    // render identically -- exactly the comparison this chart exists for.
+    // FLOOR_PCT is the load-shedding threshold, marked with a dashed
+    // reference line; MIN_PCT is context-only (no line -- the mockup draws
+    // just the one guide) but both are named in the legend for reference.
+    static const uint8_t MIN_PCT = 40;
+    static const uint8_t FLOOR_PCT = 60;
 
-        // Trace maps to [vmin, vmax], matching the scale label above --
-        // otherwise the printed range and the plotted shape disagree.
-        uint8_t range = (vmax > vmin) ? (vmax - vmin) : 1;
+    char scaleBuf[24];
+    snprintf(scaleBuf, sizeof(scaleBuf), "MIN %u%% - PISO %u%%", MIN_PCT, FLOOR_PCT);
+    tft.setTextDatum(TR_DATUM);
+    tft.drawString(scaleBuf, 312, 172, 1);
+
+    const int16_t GX = 8, GY = 186, GW = 304, GH = 34;
+
+    int16_t floorY = GY + GH - 1 - (int16_t)((int32_t)FLOOR_PCT * (GH - 1) / 100);
+    for (int16_t sx = GX; sx < GX + GW; sx += 6) {
+        tft.drawFastHLine(sx, floorY, 3, COL_LABEL);
+    }
+
+    if (histCount >= 2) {
         int16_t prevX = -1, prevY = -1;
         for (int16_t sx = 0; sx < GW; sx++) {
             uint16_t hi = (uint16_t)(((uint32_t)sx * (histCount - 1)) / (GW - 1));
             if (hi >= histCount) hi = histCount - 1;
             uint16_t idx = (uint16_t)((histHead - histCount + hi + histSize) % histSize);
-            int16_t py = GY + GH - 1 - (int16_t)((int32_t)(hist[idx] - vmin) * (GH - 1) / range);
+            int16_t py = GY + GH - 1 - (int16_t)((int32_t)hist[idx] * (GH - 1) / 100);
             int16_t px = GX + sx;
             if (prevX >= 0) tft.drawLine(prevX, prevY, px, py, COL_GOOD);
             prevX = px;
             prevY = py;
         }
     }
+
+    tft.setTextColor(COL_LABEL, TFT_BLACK);
+    const int16_t tickY = GY + GH + 4;
+    tft.setTextDatum(TL_DATUM);
+    tft.drawString("-24h", GX, tickY, 1);
+    tft.setTextDatum(TC_DATUM);
+    tft.drawString("-12h", GX + GW / 2, tickY, 1);
+    tft.setTextDatum(TR_DATUM);
+    tft.drawString("AGORA", GX + GW, tickY, 1);
 }
 
 void displayStatus(const char* msg, uint16_t color) {
