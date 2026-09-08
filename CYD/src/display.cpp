@@ -163,15 +163,18 @@ void displayReading(const BatteryReading& r, float capacityAh,
     tft.setTextDatum(TL_DATUM);
     tft.drawString(estBuf, 8, 98, 2);
 
-    char voltNum[8], ampNum[8];
+    char voltNum[8], ampNum[8], tempNum[8];
     snprintf(voltNum, sizeof(voltNum), "%.1f", r.voltageV);
     snprintf(ampNum, sizeof(ampNum), "%+.1f", r.currentA);
+    snprintf(tempNum, sizeof(tempNum), "%.1f", r.tempMaxC);
 
     int ampX = 8 + tft.textWidth(voltNum, 4) + tft.textWidth("V", 2) + 14;
+    int tempX = ampX + tft.textWidth(ampNum, 4) + tft.textWidth("A", 2) + 14;
     tft.setTextColor(COL_LABEL, TFT_BLACK);
     tft.setTextDatum(TL_DATUM);
     tft.drawString("BARRAMENTO", 8, 128, 1);
     tft.drawString("CORRENTE", ampX, 128, 1);
+    tft.drawString("TEMP", tempX, 128, 1);
 
     int x = 8;
     tft.setTextDatum(TL_DATUM);
@@ -186,6 +189,12 @@ void displayReading(const BatteryReading& r, float capacityAh,
     x += tft.textWidth(ampNum, 4);
     tft.setTextColor(COL_LABEL, TFT_BLACK);
     tft.drawString("A", x, 154, 2);
+    x += tft.textWidth("A", 2) + 14;
+    tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    tft.drawString(tempNum, x, 144, 4);
+    x += tft.textWidth(tempNum, 4);
+    tft.setTextColor(COL_LABEL, TFT_BLACK);
+    tft.drawString("C", x, 154, 2);
 
     // ── Top-right: forecast (240,0)-(319,167), ~80px ──
     tft.setTextColor(COL_LABEL, TFT_BLACK);

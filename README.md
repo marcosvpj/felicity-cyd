@@ -35,7 +35,7 @@ The forecast is the part that changes behaviour. `2.3 kWh` in orange means
 |---|---|
 | `73%` big, colour-coded | State of charge. Red below 50%, yellow to 70%, green above. |
 | `cheio em 8h 42m` | Time to full (or `vazio em` — time to empty — when discharging). |
-| `26.9V  +3.1A` | Pack voltage and signed current. Positive = charging. |
+| `26.9V  +3.1A  31.4C` | Pack voltage, signed current (positive = charging), and the hotter of the two battery probe temperatures. |
 | Right column | Tomorrow's estimated generation in kWh, large; then the two days after, small. Each coloured by its own level. |
 | `prev. há 6h` | Age of the forecast. If it goes stale, the column degrades instead of lying. |
 | Bottom strip | SoC over the last 24 h. |
@@ -104,6 +104,10 @@ printf 'wifilocalMonitor:get dev real infor' | nc <dongle-ip> 53970
 If that returns JSON, you're in business. Full firmware notes in
 [`CYD/README.md`](CYD/README.md); the forecast service in
 [`API/README.md`](API/README.md).
+
+Once a device is running this firmware, later updates can go out over WiFi
+instead of USB — see "Updating over the air" in
+[`CYD/README.md`](CYD/README.md#updating-over-the-air).
 
 **The forecast half is optional.** Skip it and you still get a working battery
 monitor — it just shows the degraded forecast state. If you do want it, the
