@@ -88,7 +88,7 @@ Things still hardcoded in `main.cpp` that you will want to change:
 
 ## Architecture
 
-Six translation units, each replaceable in isolation:
+Seven translation units, each replaceable in isolation:
 
 ```
 felicity.{h,cpp}   protocol client   host/port  -> BatteryReading
@@ -96,6 +96,7 @@ outlook.{h,cpp}    forecast client   URL        -> Outlook -> ResolvedForecast
 display.{h,cpp}    renderer          structs    -> pixels
 ota.{h,cpp}        firmware updates  ArduinoOTA callbacks -> flash
 bootlog.{h,cpp}    diagnostics       reset reason, WiFi state -> NVS, serial
+charge_watch.{h,cpp} alert state    SoC readings -> hours without charge
 main.cpp           orchestration     WiFi, NTP, cadence, ring buffer, errors
 ```
 
@@ -140,6 +141,15 @@ seconds per day — irrelevant when the only question is which calendar day it i
 runs on its own timer, decoupled from the 10 s battery poll — at poll cadence
 the same span would need 8640 slots. History does not survive reboot; that's
 accepted for now.
+
+## No-charge alert
+
+An orange banner (`SEM CARGA HA 26h`, "no charge for 26 h") appears over the
+chart title when 24 h pass without a meaningful charge: a rise of 3 points
+above the lowest SoC since the last one, or a battery at 98% or more. The time
+of the last charge is kept in NVS (written at most hourly while running), so
+time spent powered off counts. It needs a synced clock; until NTP answers
+after a boot, no banner is shown.
 
 ## Diagnosing restarts
 

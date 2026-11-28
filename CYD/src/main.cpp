@@ -7,6 +7,7 @@
 #include "outlook.h"
 #include "ota.h"
 #include "bootlog.h"
+#include "charge_watch.h"
 
 // --- Config: fill in for your environment ----------------------------------
 // Provide real values in include/secrets.h (gitignored) — see README.
@@ -123,6 +124,7 @@ void setup() {
 
     bootLogBegin();
     displayInit();
+    chargeWatchBegin();
 
     if (loadOutlookCache(cachedOutlook)) {
         outlookCachePersisted = true;
@@ -230,9 +232,15 @@ void loop() {
     ResolvedForecast forecast = currentForecast(timeSynced, nowTm);
     if (outlookDue) logResolvedOutlook(forecast, nowTm, "resolve");
 
+    // Without a synced clock there is no way to tell how long it has been, so
+    // the watch is neither fed nor consulted.
+    uint32_t nowEpoch = timeSynced ? (uint32_t)time(nullptr) : 0;
+
     BatteryReading r;
     if (readBattery(HOST, PORT, r)) {
         if (!lastGood.valid) bootLogStage(STAGE_RUNNING);
+        if (timeSynced) chargeWatchUpdate(r.socPct, nowEpoch);
+        uint32_t noChargeHours = timeSynced ? chargeWatchAlertHours(nowEpoch) : 0;
         lastGood = r;
         // History samples at its own 5 min cadence, independent of this
         // 10 s poll -- the buffer is sized for that slower rate.
@@ -244,7 +252,7 @@ void loop() {
         uint32_t spanSec = histCount > 0 ? (millis() - histFirstMs) / 1000 : 0;
         displayReading(r, BATTERY_CAPACITY_AH,
                        socHist, histHead, histCount, HIST_SIZE,
-                       spanSec, timeStr, forecast);
+                       spanSec, timeStr, forecast, noChargeHours);
         Serial.printf("OK  V=%.2f I=%.1f SOC=%.1f histCount=%u rssi=%d heap=%u\n",
                       r.voltageV, r.currentA, r.socPct, histCount,
                       WiFi.RSSI(), (unsigned)ESP.getFreeHeap());
@@ -254,7 +262,8 @@ void loop() {
             uint32_t spanSec = histCount > 0 ? (millis() - histFirstMs) / 1000 : 0;
             displayReading(lastGood, BATTERY_CAPACITY_AH,
                            socHist, histHead, histCount, HIST_SIZE,
-                           spanSec, timeStr, forecast);
+                           spanSec, timeStr, forecast,
+                           timeSynced ? chargeWatchAlertHours(nowEpoch) : 0);
         } else {
             displayStatus("No data", TFT_RED);
         }

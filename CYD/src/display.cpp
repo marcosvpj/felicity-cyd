@@ -107,7 +107,8 @@ void displayReading(const BatteryReading& r, float capacityAh,
                     const uint8_t* hist, uint16_t histHead,
                     uint16_t histCount, uint16_t histSize,
                     uint32_t histSpanSec, const char* timeStr,
-                    const ResolvedForecast& outlook) {
+                    const ResolvedForecast& outlook,
+                    uint32_t noChargeHours) {
     (void)histSpanSec;  // base region title is the fixed "SoC 24h", not a
                          // dynamic span -- v0 accepts a gap post-reboot.
     initPalette();
@@ -270,6 +271,18 @@ void displayReading(const BatteryReading& r, float capacityAh,
     tft.drawString(scaleBuf, 312, 172, 1);
 
     const int16_t GX = 8, GY = 186, GW = 304, GH = 34;
+
+    // No-charge alert: covers the chart's title row while active. Orange, not
+    // red -- red is kept for a critically low battery.
+    if (noChargeHours > 0) {
+        char alertBuf[32];
+        snprintf(alertBuf, sizeof(alertBuf), "SEM CARGA HA %uh", (unsigned)noChargeHours);
+        tft.fillRect(0, 169, 320, 16, COL_BAD);
+        tft.setTextColor(TFT_BLACK, COL_BAD);
+        tft.setTextDatum(TC_DATUM);
+        tft.drawString(alertBuf, 160, 169, 2);
+        tft.setTextColor(COL_LABEL, TFT_BLACK);
+    }
 
     int16_t floorY = GY + GH - 1 - (int16_t)((int32_t)FLOOR_PCT * (GH - 1) / 100);
     for (int16_t sx = GX; sx < GX + GW; sx += 6) {

@@ -17,6 +17,8 @@ test:
 	@mkdir -p .pio
 	g++ -std=c++17 -Wall -Wextra -o .pio/test_bootlog test/host_bootlog/test_main.cpp
 	./.pio/test_bootlog
+	g++ -std=c++17 -Wall -Wextra -o .pio/test_charge test/host_charge/test_main.cpp
+	./.pio/test_charge
 
 build:
 	pio run -e $(ENV)
