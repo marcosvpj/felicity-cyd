@@ -18,6 +18,7 @@ make upload
 | `make build` | `pio run` — compile only. |
 | `make flash` | Flash the binaries already in `.pio/build/<env>/` via `esptool.py`, no rebuild. |
 | `make upload` | `build` + `flash`. |
+| `make test` | Host-side unit tests (needs `g++`). |
 
 Defaults: `ENV=cyd`, `PORT=/dev/ttyUSB0`, `BAUD=921600`. Override inline:
 `make flash PORT=/dev/ttyACM0`.
@@ -87,13 +88,14 @@ Things still hardcoded in `main.cpp` that you will want to change:
 
 ## Architecture
 
-Five translation units, each replaceable in isolation:
+Six translation units, each replaceable in isolation:
 
 ```
 felicity.{h,cpp}   protocol client   host/port  -> BatteryReading
 outlook.{h,cpp}    forecast client   URL        -> Outlook -> ResolvedForecast
 display.{h,cpp}    renderer          structs    -> pixels
 ota.{h,cpp}        firmware updates  ArduinoOTA callbacks -> flash
+bootlog.{h,cpp}    diagnostics       reset reason, WiFi state -> NVS, serial
 main.cpp           orchestration     WiFi, NTP, cadence, ring buffer, errors
 ```
 
@@ -138,6 +140,21 @@ seconds per day — irrelevant when the only question is which calendar day it i
 runs on its own timer, decoupled from the 10 s battery poll — at poll cadence
 the same span would need 8640 slots. History does not survive reboot; that's
 accepted for now.
+
+## Diagnosing restarts
+
+The last 16 distinct boot outcomes are kept in NVS, so they survive power
+cycles, and are printed on every boot (`pio device monitor`):
+
+```
+[boot]   #3 x40 reset=SW reached=wifi-failed at=18250ms wifi=1 disc=201(NO_AP_FOUND)
+```
+
+`reset` is why that boot started, so it describes how the previous one ended.
+`reached` is how far it got. Consecutive identical boots are collapsed into one
+line (`x40`). The WiFi screens also show the boot number, reset reason and, on
+failure, the disconnect reason. Opening the serial port restarts the board,
+which adds one entry.
 
 ## Protocol
 

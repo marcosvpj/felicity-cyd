@@ -300,9 +300,10 @@ void displayReading(const BatteryReading& r, float capacityAh,
     tft.drawString("AGORA", GX + GW, tickY, 1);
 }
 
-void displayStatus(const char* msg, uint16_t color) {
+void displayStatus(const char* msg, uint16_t color, const char* detail) {
     tft.fillScreen(TFT_BLACK);
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(color, TFT_BLACK);
     tft.drawString(msg, 160, 120, 4);
+    if (detail) tft.drawString(detail, 160, 152, 2);
 }

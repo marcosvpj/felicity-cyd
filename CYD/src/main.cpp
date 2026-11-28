@@ -6,6 +6,7 @@
 #include "display.h"
 #include "outlook.h"
 #include "ota.h"
+#include "bootlog.h"
 
 // --- Config: fill in for your environment ----------------------------------
 // Provide real values in include/secrets.h (gitignored) — see README.
@@ -120,6 +121,7 @@ void setup() {
     Serial.begin(115200);
     delay(200);
 
+    bootLogBegin();
     displayInit();
 
     if (loadOutlookCache(cachedOutlook)) {
@@ -130,14 +132,22 @@ void setup() {
         Serial.println("[outlook] no cache in NVS");
     }
 
-    displayStatus("Connecting WiFi...", TFT_WHITE);
+    // The detail lines make a restart loop readable from the screen alone: a
+    // reset during the WiFi attempt never reaches the failure message.
+    char detail[48];
+    bootLogBootLine(detail, sizeof(detail));
+    displayStatus("Connecting WiFi...", TFT_WHITE, detail);
+    bootLogStage(STAGE_WIFI_CONNECTING);
 
     if (!connectWifi()) {
-        displayStatus("WiFi FAILED", TFT_RED);
+        bootLogWifiLine(detail, sizeof(detail));
+        displayStatus("WiFi FAILED", TFT_RED, detail);
+        bootLogStage(STAGE_WIFI_FAILED);
         delay(3000);
         ESP.restart();
     }
-    Serial.printf("WiFi OK, IP: %s\n", WiFi.localIP().toString().c_str());
+    Serial.printf("WiFi OK, IP: %s rssi=%d\n", WiFi.localIP().toString().c_str(), WiFi.RSSI());
+    bootLogStage(STAGE_WIFI_OK);
 
     otaInit(OTA_PASSWORD);
 
@@ -222,6 +232,7 @@ void loop() {
 
     BatteryReading r;
     if (readBattery(HOST, PORT, r)) {
+        if (!lastGood.valid) bootLogStage(STAGE_RUNNING);
         lastGood = r;
         // History samples at its own 5 min cadence, independent of this
         // 10 s poll -- the buffer is sized for that slower rate.
@@ -234,8 +245,9 @@ void loop() {
         displayReading(r, BATTERY_CAPACITY_AH,
                        socHist, histHead, histCount, HIST_SIZE,
                        spanSec, timeStr, forecast);
-        Serial.printf("OK  V=%.2f I=%.1f SOC=%.1f histCount=%u\n",
-                      r.voltageV, r.currentA, r.socPct, histCount);
+        Serial.printf("OK  V=%.2f I=%.1f SOC=%.1f histCount=%u rssi=%d heap=%u\n",
+                      r.voltageV, r.currentA, r.socPct, histCount,
+                      WiFi.RSSI(), (unsigned)ESP.getFreeHeap());
     } else {
         Serial.println("read failed");
         if (lastGood.valid) {

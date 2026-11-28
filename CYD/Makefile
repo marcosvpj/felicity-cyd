@@ -10,7 +10,13 @@ BUILD_DIR   := .pio/build/$(ENV)
 ESPTOOL     := $(PIO_CORE)/packages/tool-esptoolpy/esptool.py
 BOOT_APP0   := $(PIO_CORE)/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin
 
-.PHONY: build flash upload ota
+.PHONY: build flash upload ota test
+
+# Host-side tests for the hardware-independent code.
+test:
+	@mkdir -p .pio
+	g++ -std=c++17 -Wall -Wextra -o .pio/test_bootlog test/host_bootlog/test_main.cpp
+	./.pio/test_bootlog
 
 build:
 	pio run -e $(ENV)

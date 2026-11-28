@@ -9,4 +9,4 @@ void displayReading(const BatteryReading& r, float capacityAh,
                     uint16_t histCount, uint16_t histSize,
                     uint32_t histSpanSec, const char* timeStr,
                     const ResolvedForecast& outlook);
-void displayStatus(const char* msg, uint16_t color);
+void displayStatus(const char* msg, uint16_t color, const char* detail = nullptr);
