@@ -1,4 +1,5 @@
 #include "display.h"
+#include "version.h"
 #include <TFT_eSPI.h>
 #include <Arduino.h>
 #include <math.h>
@@ -123,6 +124,12 @@ void displayReading(const BatteryReading& r, float capacityAh,
     tft.drawString("SOLAR", 8, 8, 1);
     tft.setTextDatum(TR_DATUM);
     tft.drawString(timeStr, 232, 8, 1);
+
+    // Build label, so the running firmware can be identified at a glance. Sits
+    // in the gap between the status pill and the clock.
+    tft.setTextDatum(TR_DATUM);
+    tft.drawString(FW_VERSION, 196, 8, 1);
+    tft.setTextDatum(TL_DATUM);
 
     // Status pill: a one-word summary of currentA's sign next to the "SOLAR"
     // label. Kept short on purpose -- the full "vazio em Xh Ym" / "cheio em

@@ -142,6 +142,12 @@ runs on its own timer, decoupled from the 10 s battery poll — at poll cadence
 the same span would need 8640 slots. History does not survive reboot; that's
 accepted for now.
 
+## Firmware version
+
+The top of the screen shows the build date and git commit (`28/11 72c2e8a`),
+also printed over serial at boot. A trailing `+` means the build included
+uncommitted changes.
+
 ## No-charge alert
 
 An orange banner (`SEM CARGA HA 26h`, "no charge for 26 h") appears over the

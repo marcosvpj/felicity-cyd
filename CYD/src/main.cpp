@@ -8,6 +8,7 @@
 #include "ota.h"
 #include "bootlog.h"
 #include "charge_watch.h"
+#include "version.h"
 
 // --- Config: fill in for your environment ----------------------------------
 // Provide real values in include/secrets.h (gitignored) — see README.
@@ -121,6 +122,7 @@ static bool connectWifi(uint32_t timeoutMs = 15000) {
 void setup() {
     Serial.begin(115200);
     delay(200);
+    Serial.println("[fw] version " FW_VERSION);
 
     bootLogBegin();
     displayInit();
