@@ -125,12 +125,6 @@ void displayReading(const BatteryReading& r, float capacityAh,
     tft.setTextDatum(TR_DATUM);
     tft.drawString(timeStr, 232, 8, 1);
 
-    // Build label, so the running firmware can be identified at a glance. Sits
-    // in the gap between the status pill and the clock.
-    tft.setTextDatum(TR_DATUM);
-    tft.drawString(FW_VERSION, 196, 8, 1);
-    tft.setTextDatum(TL_DATUM);
-
     // Status pill: a one-word summary of currentA's sign next to the "SOLAR"
     // label. Kept short on purpose -- the full "vazio em Xh Ym" / "cheio em
     // Xh Ym" estimate below is too wide to fit a pill without colliding with
@@ -318,6 +312,12 @@ void displayReading(const BatteryReading& r, float capacityAh,
     tft.drawString("-12h", GX + GW / 2, tickY, 1);
     tft.setTextDatum(TR_DATUM);
     tft.drawString("AGORA", GX + GW, tickY, 1);
+
+    // Build label, so the running firmware can be identified. Prefixed and
+    // kept in the bottom strip, away from the clock: next to it, a bare date
+    // reads as today's.
+    tft.setTextDatum(TC_DATUM);
+    tft.drawString("fw " FW_VERSION, 160, 232, 1);
 }
 
 void displayStatus(const char* msg, uint16_t color, const char* detail) {

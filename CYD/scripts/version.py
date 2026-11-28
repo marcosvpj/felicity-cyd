@@ -1,5 +1,5 @@
-# PlatformIO pre-build step: writes include/version.h with the build date and
-# git commit, e.g. "28/11 72c2e8a". A trailing "+" means the firmware sources
+# PlatformIO pre-build step: writes include/version.h with the git commit and
+# build date, e.g. "72c2e8a (28/11)". A trailing "+" means the firmware sources
 # had uncommitted changes. Generated here rather than with __DATE__, which only
 # refreshes when its own translation unit happens to be recompiled.
 import datetime
@@ -24,7 +24,7 @@ try:
 except (OSError, subprocess.CalledProcessError):
     commit = "nogit"
 
-version = "%s %s" % (datetime.date.today().strftime("%d/%m"), commit)
+version = "%s (%s)" % (commit, datetime.date.today().strftime("%d/%m"))
 content = '#pragma once\n#define FW_VERSION "%s"\n' % version
 path = os.path.join(project, "include", "version.h")
 

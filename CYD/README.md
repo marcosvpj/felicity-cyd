@@ -144,8 +144,8 @@ accepted for now.
 
 ## Firmware version
 
-The top of the screen shows the build date and git commit (`28/11 72c2e8a`),
-also printed over serial at boot. A trailing `+` means the build included
+The bottom of the screen shows the git commit and build date
+(`fw 72c2e8a (28/11)`); both are also printed over serial at boot. A trailing `+` means the build included
 uncommitted changes.
 
 ## No-charge alert
