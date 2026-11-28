@@ -114,6 +114,23 @@ monitor — it just shows the degraded forecast state. If you do want it, the
 service is ~300 lines of Go and runs off a systemd timer; you'll need to point
 `SECRET_OUTLOOK_URL` at your own host and set your own coordinates.
 
+## If it gets stuck restarting
+
+If the screen keeps showing the WiFi message and rebooting, plug the board into
+a computer over USB and run this from the repository root:
+
+```sh
+pio device monitor -d CYD
+```
+
+It opens the board's serial output. On every boot the firmware prints its
+recent boot history (the `[boot]` lines): why it restarted, how far it got and
+why WiFi failed. Copy those lines before changing anything else. Opening the
+monitor restarts the board once, so expect one extra entry. `Ctrl+C` exits.
+
+How to read the lines: "Diagnosing restarts" in
+[`CYD/README.md`](CYD/README.md#diagnosing-restarts).
+
 ## Is this for you?
 
 **Probably yes if:** you have a Felicity pack with the WiFi dongle, you're
